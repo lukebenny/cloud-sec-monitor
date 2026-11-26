@@ -347,7 +347,7 @@ resource "aws_lambda_permission" "allow_cloudwatch_logs" {
 resource "aws_cloudwatch_log_subscription_filter" "login_failures" {
   name            = "cloud-sec-monitor-login-failures"
   log_group_name  = aws_cloudwatch_log_group.cloudtrail.name
-  filter_pattern  = "{ (($.eventName = ConsoleLogin) && ($.responseElements.ConsoleLogin = \"Failure\")) || ($.eventName = AuthorizeSecurityGroupIngress) || ($.eventName = AuthorizeSecurityGroupEgress) || ($.eventName = RevokeSecurityGroupIngress) || ($.eventName = RevokeSecurityGroupEgress) || ($.eventName = CreateSecurityGroup) || ($.eventName = DeleteSecurityGroup) || (($.userIdentity.type = \"Root\") && ($.userIdentity.invokedBy NOT EXISTS) && ($.eventType != \"AwsServiceEvent\")) }"
+  filter_pattern  = "{ ($.eventName = ConsoleLogin) || ($.eventName = AuthorizeSecurityGroupIngress) || ($.eventName = AuthorizeSecurityGroupEgress) || ($.eventName = RevokeSecurityGroupIngress) || ($.eventName = RevokeSecurityGroupEgress) || ($.eventName = CreateSecurityGroup) || ($.eventName = DeleteSecurityGroup) || (($.userIdentity.type = \"Root\") && ($.userIdentity.invokedBy NOT EXISTS) && ($.eventType != \"AwsServiceEvent\")) }"
   destination_arn = aws_lambda_function.enricher.arn
   depends_on      = [aws_lambda_permission.allow_cloudwatch_logs]
 }
