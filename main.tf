@@ -257,3 +257,10 @@ resource "aws_iam_role_policy" "flow_logs" {
 }
 EOF
 }
+
+resource "aws_flow_log" "main" {
+  vpc_id          = data.aws_vpc.default.id
+  traffic_type    = "ALL"
+  log_destination = aws_cloudwatch_log_group.flow_logs.arn
+  iam_role_arn    = aws_iam_role.flow_logs.arn
+}
