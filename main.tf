@@ -303,6 +303,11 @@ resource "aws_iam_role_policy" "enricher" {
         "logs:PutLogEvents"
       ],
       "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:PutItem",
+      "Resource": "${aws_dynamodb_table.known_ips.arn}"
     }
   ]
 }
@@ -325,6 +330,8 @@ resource "aws_lambda_function" "enricher" {
   environment {
     variables = {
       SNS_TOPIC_ARN = aws_sns_topic.alerts.arn
+      TABLE_NAME = aws_dynamodb_table.known_ips.name
+
     }
   }
 }
