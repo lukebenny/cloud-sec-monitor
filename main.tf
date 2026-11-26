@@ -169,7 +169,7 @@ locals {
     description = "5 or more denied API calls in 5 minutes"
     }
     ActivityOutsideHomeRegion = {
-      pattern     = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) }"
+      pattern = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) && ($.eventSource != \"signin.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"
       threshold   = 1
       description = "API activity outside us-east-1"
     }
