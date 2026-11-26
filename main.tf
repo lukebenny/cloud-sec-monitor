@@ -328,3 +328,19 @@ resource "aws_lambda_function" "enricher" {
     }
   }
 }
+
+resource "aws_lambda_permission" "allow_cloudwatch_logs" {
+  statement_id  = "AllowCWLogsInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.enricher.function_name
+  principal     = "logs.amazonaws.com"
+  source_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "login_failures" {
+  name            = "cloud-sec-monitor-login-failures"
+  log_group_name  = aws_cloudwatch_log_group.cloudtrail.name
+  filter_pattern  = "{ ($.eventName = ConsoleLogin) && ($.responseElements.ConsoleLogin = \"Failure\") }"
+  destination_arn = aws_lambda_function.enricher.arn
+  depends_on      = [aws_lambda_permission.allow_cloudwatch_logs]
+}
