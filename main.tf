@@ -308,3 +308,23 @@ resource "aws_iam_role_policy" "enricher" {
 }
 EOF
 }
+data "archive_file" "enricher" {
+  type        = "zip"
+  source_file = "${path.module}/lambda/alert_enricher.py"
+  output_path = "${path.module}/lambda/alert_enricher.zip"
+}
+
+resource "aws_lambda_function" "enricher" {
+  function_name    = "cloud-sec-monitor-enricher"
+  role             = aws_iam_role.enricher.arn
+  runtime          = "python3.12"
+  handler          = "alert_enricher.lambda_handler"
+  filename         = data.archive_file.enricher.output_path
+  source_code_hash = data.archive_file.enricher.output_base64sha256
+
+  environment {
+    variables = {
+      SNS_TOPIC_ARN = aws_sns_topic.alerts.arn
+    }
+  }
+}
