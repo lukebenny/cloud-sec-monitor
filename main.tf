@@ -148,6 +148,31 @@ locals {
       threshold   = 1
       description = "IAM permissions were changed"
     }
+        RootAccountUsage = {
+      pattern     = "{ $.userIdentity.type = \"Root\" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != \"AwsServiceEvent\" }"
+      threshold   = 1
+      description = "The root account was used"
+    }
+    ConsoleLoginNoMFA = {
+      pattern     = "{ ($.eventName = \"ConsoleLogin\") && ($.additionalEventData.MFAUsed != \"Yes\") && ($.userIdentity.type = \"IAMUser\") && ($.responseElements.ConsoleLogin = \"Success\") }"
+      threshold   = 1
+      description = "Console login without MFA"
+    }
+    SecurityGroupChanges = {
+      pattern     = "{ ($.eventName = AuthorizeSecurityGroupIngress) || ($.eventName = AuthorizeSecurityGroupEgress) || ($.eventName = RevokeSecurityGroupIngress) || ($.eventName = RevokeSecurityGroupEgress) || ($.eventName = CreateSecurityGroup) || ($.eventName = DeleteSecurityGroup) }"
+      threshold   = 1
+      description = "A security group was created, deleted, or changed"
+    }
+    UnauthorizedApiCalls = {
+      pattern     = "{ ($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\") }"
+      threshold   = 5
+      description = "5 or more denied API calls in 5 minutes"
+    }
+    ActivityOutsideHomeRegion = {
+      pattern     = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) }"
+      threshold   = 1
+      description = "API activity outside us-east-1"
+    }
   }
 }
 
