@@ -136,53 +136,46 @@ resource "aws_sns_topic_subscription" "email" {
     endpoint = var.alert_email
 }
 
-resource "aws_cloudwatch_log_metric_filter" "console_login_failures" {
-  name           = "ConsoleLoginFailures"
+locals {
+  detections = {
+    ConsoleLoginFailures = {
+      pattern     = "{ ($.eventName = ConsoleLogin) && ($.responseElements.ConsoleLogin = \"Failure\") }"
+      threshold   = 3
+      description = "3 or more failed console logins in 5 minutes"
+    }
+    IAMPolicyChanges = {
+      pattern     = "{ ($.eventName=DeleteGroupPolicy) || ($.eventName=DeleteRolePolicy) || ($.eventName=DeleteUserPolicy) || ($.eventName=PutGroupPolicy) || ($.eventName=PutRolePolicy) || ($.eventName=PutUserPolicy) || ($.eventName=CreatePolicy) || ($.eventName=DeletePolicy) || ($.eventName=CreatePolicyVersion) || ($.eventName=DeletePolicyVersion) || ($.eventName=AttachRolePolicy) || ($.eventName=DetachRolePolicy) || ($.eventName=AttachUserPolicy) || ($.eventName=DetachUserPolicy) || ($.eventName=AttachGroupPolicy) || ($.eventName=DetachGroupPolicy) }"
+      threshold   = 1
+      description = "IAM permissions were changed"
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "detections" {
+  for_each = local.detections
+
+  name           = each.key
   log_group_name = aws_cloudwatch_log_group.cloudtrail.name
-  pattern        = "{ ($.eventName = ConsoleLogin) && ($.responseElements.ConsoleLogin = \"Failure\") }"
+  pattern        = each.value.pattern
 
   metric_transformation {
-    name      = "ConsoleLoginFailures"
+    name      = each.key
     namespace = "CloudSecMonitor"
     value     = "1"
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "console_login_failures" {
-  alarm_name          = "ConsoleLoginFailures"
-  alarm_description   = "3 or more failed console logins in 5 minutes"
+resource "aws_cloudwatch_metric_alarm" "detections" {
+  for_each = local.detections
+
+  alarm_name          = each.key
+  alarm_description   = each.value.description
   namespace           = "CloudSecMonitor"
-  metric_name         = "ConsoleLoginFailures"
+  metric_name         = each.key
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 1
-  threshold           = 3
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  treat_missing_data  = "notBreaching"
-  alarm_actions       = [aws_sns_topic.alerts.arn]
-}
-
-resource "aws_cloudwatch_log_metric_filter" "iam_policy_changes" {
-  name           = "IAMPolicyChanges"
-  log_group_name = aws_cloudwatch_log_group.cloudtrail.name
-  pattern        = "{ ($.eventName=DeleteGroupPolicy) || ($.eventName=DeleteRolePolicy) || ($.eventName=DeleteUserPolicy) || ($.eventName=PutGroupPolicy) || ($.eventName=PutRolePolicy) || ($.eventName=PutUserPolicy) || ($.eventName=CreatePolicy) || ($.eventName=DeletePolicy) || ($.eventName=CreatePolicyVersion) || ($.eventName=DeletePolicyVersion) || ($.eventName=AttachRolePolicy) || ($.eventName=DetachRolePolicy) || ($.eventName=AttachUserPolicy) || ($.eventName=DetachUserPolicy) || ($.eventName=AttachGroupPolicy) || ($.eventName=DetachGroupPolicy) }"
-
-  metric_transformation {
-    name      = "IAMPolicyChanges"
-    namespace = "CloudSecMonitor"
-    value     = "1"
-  }
-}
-
-resource "aws_cloudwatch_metric_alarm" "iam_policy_changes" {
-  alarm_name          = "IAMPolicyChanges"
-  alarm_description   = "IAM permissions were changed"
-  namespace           = "CloudSecMonitor"
-  metric_name         = "IAMPolicyChanges"
-  statistic           = "Sum"
-  period              = 300
-  evaluation_periods  = 1
-  threshold           = 1
+  threshold           = each.value.threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
