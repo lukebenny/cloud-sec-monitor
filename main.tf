@@ -344,3 +344,14 @@ resource "aws_cloudwatch_log_subscription_filter" "login_failures" {
   destination_arn = aws_lambda_function.enricher.arn
   depends_on      = [aws_lambda_permission.allow_cloudwatch_logs]
 }
+
+resource "aws_dynamodb_table" "known_ips" {
+  name         = "cloud-sec-monitor-known-ips"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+}
