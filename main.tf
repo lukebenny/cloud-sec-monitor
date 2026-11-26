@@ -125,3 +125,39 @@ resource "aws_cloudtrail" "main" {
     cloud_watch_logs_role_arn = aws_iam_role.cloudtrail.arn
     depends_on = [aws_s3_bucket_policy.logs]
 }
+
+resource "aws_sns_topic" "alerts" {
+    name = "cloud-sec-monitor-alerts"
+}
+
+resource "aws_sns_topic_subscription" "email" {
+    topic_arn = aws_sns_topic.alerts.arn
+    protocol = "email"
+    endpoint = var.alert_email
+}
+
+resource "aws_cloudwatch_log_metric_filter" "console_login_failures" {
+  name           = "ConsoleLoginFailures"
+  log_group_name = aws_cloudwatch_log_group.cloudtrail.name
+  pattern        = "{ ($.eventName = ConsoleLogin) && ($.responseElements.ConsoleLogin = \"Failure\") }"
+
+  metric_transformation {
+    name      = "ConsoleLoginFailures"
+    namespace = "CloudSecMonitor"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "console_login_failures" {
+  alarm_name          = "ConsoleLoginFailures"
+  alarm_description   = "3 or more failed console logins in 5 minutes"
+  namespace           = "CloudSecMonitor"
+  metric_name         = "ConsoleLoginFailures"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 3
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
