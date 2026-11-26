@@ -164,9 +164,9 @@ locals {
       description = "A security group was created, deleted, or changed"
     }
     UnauthorizedApiCalls = {
-      pattern     = "{ ($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\") }"
-      threshold   = 5
-      description = "5 or more denied API calls in 5 minutes"
+    pattern = "{ (($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\")) && ($.eventSource != \"ce.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"      
+    threshold   = 5
+    description = "5 or more denied API calls in 5 minutes"
     }
     ActivityOutsideHomeRegion = {
       pattern     = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) }"
