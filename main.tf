@@ -411,3 +411,41 @@ resource "aws_iam_role_policy" "sg_remediator" {
 }
 EOF
 }
+
+data "archive_file" "sg_remediator" {
+  type        = "zip"
+  source_file = "${path.module}/lambda/sg_remediator.py"
+  output_path = "${path.module}/lambda/sg_remediator.zip"
+}
+
+resource "aws_lambda_function" "sg_remediator" {
+  function_name    = "cloud-sec-monitor-sg-remediator"
+  role             = aws_iam_role.sg_remediator.arn
+  runtime          = "python3.12"
+  handler          = "sg_remediator.lambda_handler"
+  timeout          = 30
+  filename         = data.archive_file.sg_remediator.output_path
+  source_code_hash = data.archive_file.sg_remediator.output_base64sha256
+
+  environment {
+    variables = {
+      SNS_TOPIC_ARN = aws_sns_topic.alerts.arn
+    }
+  }
+}
+
+resource "aws_lambda_permission" "allow_cloudwatch_logs_sg" {
+  statement_id  = "AllowCWLogsInvokeSG"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.sg_remediator.function_name
+  principal     = "logs.amazonaws.com"
+  source_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "sg_open" {
+  name            = "cloud-sec-monitor-sg-open"
+  log_group_name  = aws_cloudwatch_log_group.cloudtrail.name
+  filter_pattern  = "{ $.eventName = AuthorizeSecurityGroupIngress }"
+  destination_arn = aws_lambda_function.sg_remediator.arn
+  depends_on      = [aws_lambda_permission.allow_cloudwatch_logs_sg]
+}
