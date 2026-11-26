@@ -209,3 +209,12 @@ resource "aws_cloudwatch_metric_alarm" "detections" {
 #resource "aws_guardduty_detector" "main" {
 #  enable = true
 #}
+
+data "aws_vpc" "default" {
+  default = true
+}
+
+resource "aws_cloudwatch_log_group" "flow_logs" {
+  name = "/cloud-sec-monitor/vpc-flow-logs"
+  retention_in_days = 14
+}
