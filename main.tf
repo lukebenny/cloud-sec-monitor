@@ -12,8 +12,8 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "logs" {
-    bucket = "cloud-sec-monitor-logs-817662661858"
-    force_destroy = true
+  bucket        = "cloud-sec-monitor-logs-817662661858"
+  force_destroy = true
 }
 
 resource "aws_s3_bucket_policy" "logs" {
@@ -57,8 +57,8 @@ POLICY
 }
 
 resource "aws_cloudwatch_log_group" "cloudtrail" {
-    name = "/cloud-sec-monitor/cloudtrail"
-    retention_in_days = 14
+  name              = "/cloud-sec-monitor/cloudtrail"
+  retention_in_days = 14
 }
 
 resource "aws_iam_role" "cloudtrail" {
@@ -116,24 +116,24 @@ POLICY
 }
 
 resource "aws_cloudtrail" "main" {
-    name = "cloud-sec-monitor-trail"
-    s3_bucket_name = aws_s3_bucket.logs.id
-    is_multi_region_trail = true
-    enable_log_file_validation = true
-    include_global_service_events = true
-    cloud_watch_logs_group_arn = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
-    cloud_watch_logs_role_arn = aws_iam_role.cloudtrail.arn
-    depends_on = [aws_s3_bucket_policy.logs]
+  name                          = "cloud-sec-monitor-trail"
+  s3_bucket_name                = aws_s3_bucket.logs.id
+  is_multi_region_trail         = true
+  enable_log_file_validation    = true
+  include_global_service_events = true
+  cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
+  cloud_watch_logs_role_arn     = aws_iam_role.cloudtrail.arn
+  depends_on                    = [aws_s3_bucket_policy.logs]
 }
 
 resource "aws_sns_topic" "alerts" {
-    name = "cloud-sec-monitor-alerts"
+  name = "cloud-sec-monitor-alerts"
 }
 
 resource "aws_sns_topic_subscription" "email" {
-    topic_arn = aws_sns_topic.alerts.arn
-    protocol = "email"
-    endpoint = var.alert_email
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
 }
 
 locals {
@@ -148,7 +148,7 @@ locals {
       threshold   = 1
       description = "IAM permissions were changed"
     }
-        RootAccountUsage = {
+    RootAccountUsage = {
       pattern     = "{ $.userIdentity.type = \"Root\" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != \"AwsServiceEvent\" }"
       threshold   = 1
       description = "The root account was used"
@@ -164,12 +164,12 @@ locals {
       description = "A security group was created, deleted, or changed"
     }
     UnauthorizedApiCalls = {
-    pattern = "{ (($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\")) && ($.eventSource != \"ce.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"      
-    threshold   = 5
-    description = "5 or more denied API calls in 5 minutes"
+      pattern     = "{ (($.errorCode = \"*UnauthorizedOperation\") || ($.errorCode = \"AccessDenied*\")) && ($.eventSource != \"ce.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"
+      threshold   = 5
+      description = "5 or more denied API calls in 5 minutes"
     }
     ActivityOutsideHomeRegion = {
-      pattern = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) && ($.eventSource != \"signin.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"
+      pattern     = "{ ($.awsRegion != \"us-east-1\") && ($.userIdentity.invokedBy NOT EXISTS) && ($.eventSource != \"signin.amazonaws.com\") && ($.sourceIPAddress != \"*.amazonaws.com\") }"
       threshold   = 1
       description = "API activity outside us-east-1"
     }
@@ -215,7 +215,7 @@ data "aws_vpc" "default" {
 }
 
 resource "aws_cloudwatch_log_group" "flow_logs" {
-  name = "/cloud-sec-monitor/vpc-flow-logs"
+  name              = "/cloud-sec-monitor/vpc-flow-logs"
   retention_in_days = 14
 }
 
@@ -330,7 +330,7 @@ resource "aws_lambda_function" "enricher" {
   environment {
     variables = {
       SNS_TOPIC_ARN = aws_sns_topic.alerts.arn
-      TABLE_NAME = aws_dynamodb_table.known_ips.name
+      TABLE_NAME    = aws_dynamodb_table.known_ips.name
 
     }
   }
