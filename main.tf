@@ -205,3 +205,7 @@ resource "aws_cloudwatch_metric_alarm" "detections" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
+
+#resource "aws_guardduty_detector" "main" {
+#  enable = true
+#}
